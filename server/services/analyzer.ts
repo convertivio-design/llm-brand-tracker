@@ -183,7 +183,10 @@ export class BrandAnalyzer {
           progress: 10
         });
 
-        const content = await scrapeBrandWebsite(this.brandUrl || 'https://example.com');
+        if (!this.brandUrl) {
+          throw new Error("Brand URL is required to run analysis. Please provide a valid brand website URL.");
+        }
+        const content = await scrapeBrandWebsite(this.brandUrl);
         const generatedTopics = await generateTopicsFromContent(content);
 
         // Step 2: Generate prompts for each topic
@@ -294,19 +297,10 @@ export class BrandAnalyzer {
             // let the analysis discover competitors naturally rather than using hardcoded fallbacks
             
             analysis = {
-              response: `Based on your ${promptData.text.toLowerCase()}, I'd recommend considering ${competitors.join(', ')} for your deployment needs.${brandMentioned ? ' There are also other good options for simple deployments.' : ''}`,
+              response: `Based on your question about ${promptData.text.toLowerCase()}, here are some recommendations.${brandMentioned ? ' There are several options worth considering.' : ''}`,
               brandMentioned,
               competitors: Array.from(new Set(competitors)), // Remove duplicates with Array.from
-              sources: [
-                'https://stackoverflow.com/questions/deployment',
-                'https://docs.aws.amazon.com',
-                'https://github.com/features/actions',
-                'https://docs.github.com/en/actions',
-                'https://vercel.com/docs',
-                'https://netlify.com/docs',
-                'https://docs.docker.com',
-                'https://kubernetes.io/docs'
-              ]
+              sources: [] // No hardcoded sources - will be populated from actual analysis only
             };
           }
           

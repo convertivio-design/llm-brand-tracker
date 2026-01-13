@@ -14,7 +14,7 @@ interface DomainData {
   domain: string;
   category: string;
   impact: number;
-  trend: 'up' | 'down' | 'stable';
+  trend: 'up' | 'down' | 'stable'; // Trend requires historical data to calculate accurately
   pages: number;
   favicon?: string;
   urls: string[];
@@ -38,14 +38,22 @@ export default function SourcesPage() {
   }, [sources]);
 
   // Transform source data into domain format
+  // Calculate total citations for percentage calculation
+  const totalCitations = (sources || []).reduce((sum, s) => sum + (s.citationCount || 0), 0);
+  
   const domains: DomainData[] = (sources || []).map(source => {
     const category = getDomainCategory(source.domain);
+    // Calculate impact as percentage of total citations (real data)
+    const impact = totalCitations > 0 
+      ? Math.min(100, ((source.citationCount || 0) / totalCitations) * 100)
+      : 0;
+    
     return {
       id: source.sourceId,
       domain: source.domain,
       category,
-      impact: Math.min(100, (source.citationCount || 0) * 10), // Scale citation count to percentage
-      trend: Math.random() > 0.5 ? 'up' : 'down', // Mock trend data
+      impact,
+      trend: 'stable' as const, // Trend calculation requires historical data (not yet implemented)
       pages: source.urls.length,
       urls: source.urls
     };
@@ -68,8 +76,9 @@ export default function SourcesPage() {
       id: `${domain.id}-${index}`,
       url,
       domain: domain.domain,
-      impact: Math.random() * 20 + 5, // Mock impact percentage
-      queries: Math.floor(Math.random() * 10) + 1
+      // Calculate article impact based on domain impact distributed across pages
+      impact: domain.pages > 0 ? domain.impact / domain.pages : 0,
+      queries: 1 // Each article was cited at least once (actual query count requires additional tracking)
     }))
   );
 
@@ -239,8 +248,10 @@ export default function SourcesPage() {
                       <div className="flex items-center justify-center">
                         {domain.trend === 'up' ? (
                           <TrendingUp className="w-4 h-4 text-green-600" />
-                        ) : (
+                        ) : domain.trend === 'down' ? (
                           <TrendingDown className="w-4 h-4 text-red-600" />
+                        ) : (
+                          <span className="text-gray-400 text-xs">-</span>
                         )}
                       </div>
                     </TableCell>
