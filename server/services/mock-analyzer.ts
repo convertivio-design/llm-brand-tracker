@@ -228,12 +228,8 @@ export class MockBrandAnalyzer {
       return extractedSources.map(source => source.url);
     } catch (error) {
       console.error("Failed to extract sources from text:", error);
-      // Fallback: return generic sources
-      return [
-        'https://stackoverflow.com/questions/deployment',
-        'https://medium.com/cloud-deployment-guide',
-        'https://reddit.com/r/webdev'
-      ];
+      // No hardcoded fallback sources - return empty array
+      return [];
     }
   }
 

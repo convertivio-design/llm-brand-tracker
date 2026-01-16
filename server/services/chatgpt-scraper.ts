@@ -251,21 +251,14 @@ export class ChatGPTScraper {
     // Add documentation sources based on mentioned platforms
     const lowerResponse = response.toLowerCase();
     
-    // Generate generic documentation sources based on platform mentions
-    // Use AI to extract relevant documentation sources
+    // Use AI to extract relevant documentation sources from the response
     try {
       const { extractSourcesFromText } = await import("./openai");
       const extractedSources = await extractSourcesFromText(lowerResponse);
       sources.push(...extractedSources);
     } catch (error) {
       console.error("Failed to extract sources from text:", error);
-      // Fallback: add generic documentation sources
-      sources.push({
-        title: 'Platform Documentation',
-        url: 'https://docs.example.com/',
-        domain: 'docs.example.com',
-        snippet: 'Official platform documentation and guides'
-      });
+      // No fallback - sources will be populated from actual content only
     }
     
     // Add community sources

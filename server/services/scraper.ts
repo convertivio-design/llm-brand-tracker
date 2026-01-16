@@ -11,34 +11,35 @@ export interface ScrapedContent {
 
 export async function scrapeBrandWebsite(brandUrl: string): Promise<ScrapedContent> {
   try {
+    if (!brandUrl || brandUrl === 'https://example.com') {
+      throw new Error("A valid brand URL is required for website analysis");
+    }
+    
     // Extract brand name from URL
     const domain = extractDomainFromUrl(brandUrl);
     const brandName = domain.split('.')[0].replace(/[^a-zA-Z]/g, '');
     
-    // In a real implementation, you would scrape the actual website
-    // For now, generate generic content based on the brand name
+    // Fetch and parse the actual website content
+    const websiteText = await fetchWebsiteText(brandUrl);
+    
+    if (!websiteText || websiteText.trim().length < 50) {
+      throw new Error(`Unable to fetch content from ${brandUrl}. Please ensure the URL is accessible.`);
+    }
+    
+    // Extract meaningful content from the scraped text
+    const features = extractFeaturesFromText(websiteText);
+    const services = extractServicesFromText(websiteText);
+    
+    // Extract title and description from the text
+    const lines = websiteText.split(/[.!?]+/).filter(line => line.trim().length > 10);
+    const title = `${brandName} - Brand Analysis`;
+    const description = lines.slice(0, 2).join('. ').trim() || `${brandName} provides various products and services.`;
+    
     return {
-      title: `${brandName} - Brand Analysis`,
-      description: `${brandName} is a technology platform providing various services and solutions.`,
-      features: [
-        "Modern Technology Stack",
-        "Scalable Infrastructure", 
-        "Developer-Friendly Tools",
-        "Cloud-Based Solutions",
-        "API Integration",
-        "Custom Configuration",
-        "Performance Optimization",
-        "Security Features"
-      ],
-      services: [
-        "Web Application Services",
-        "Cloud Infrastructure",
-        "API Development",
-        "Database Solutions",
-        "Deployment Services",
-        "Monitoring Tools",
-        "Development Tools"
-      ]
+      title,
+      description: description.substring(0, 500), // Limit description length
+      features: features.length > 0 ? features : [`${brandName} Solutions`],
+      services: services.length > 0 ? services : [`${brandName} Services`]
     };
   } catch (error) {
     console.error("Error analyzing brand website:", error);
@@ -46,40 +47,115 @@ export async function scrapeBrandWebsite(brandUrl: string): Promise<ScrapedConte
   }
 }
 
-export async function generateTopicsFromContent(content: ScrapedContent): Promise<Array<{ name: string; description: string }>> {
-  // Generate generic topics that would be relevant for any brand
-  const topics = [
-    {
-      name: "Technology Stack",
-      description: "Analysis of the technology stack and development tools used"
-    },
-    {
-      name: "Market Position", 
-      description: "Understanding the brand's position in the market and competitive landscape"
-    },
-    {
-      name: "Service Offerings",
-      description: "Analysis of the services and products offered by the brand"
-    },
-    {
-      name: "Developer Experience",
-      description: "Evaluation of developer tools, documentation, and ease of use"
-    },
-    {
-      name: "Infrastructure & Scalability",
-      description: "Assessment of infrastructure capabilities and scaling solutions"
-    },
-    {
-      name: "Integration Capabilities",
-      description: "Analysis of API offerings and integration possibilities"
-    },
-    {
-      name: "Performance & Reliability",
-      description: "Evaluation of performance metrics and reliability features"
-    }
+function extractFeaturesFromText(text: string): string[] {
+  const features: string[] = [];
+  const lowerText = text.toLowerCase();
+  
+  // Common feature-related keywords
+  const featurePatterns = [
+    /(?:features?|capabilities?|benefits?|advantages?)[:\s]+([^.]+)/gi,
+    /(?:we offer|we provide|includes?|provides?)[:\s]+([^.]+)/gi
   ];
+  
+  for (const pattern of featurePatterns) {
+    const matches = text.matchAll(pattern);
+    for (const match of matches) {
+      if (match[1] && match[1].trim().length > 5 && match[1].trim().length < 100) {
+        features.push(match[1].trim());
+      }
+    }
+  }
+  
+  // Extract capitalized phrases as potential features
+  const capitalizedPhrases = text.match(/[A-Z][a-z]+(?:\s+[A-Z][a-z]+)+/g) || [];
+  for (const phrase of capitalizedPhrases.slice(0, 10)) {
+    if (phrase.length > 5 && phrase.length < 50 && !features.includes(phrase)) {
+      features.push(phrase);
+    }
+  }
+  
+  return features.slice(0, 8); // Limit to 8 features
+}
 
-  return topics;
+function extractServicesFromText(text: string): string[] {
+  const services: string[] = [];
+  
+  // Common service-related keywords
+  const servicePatterns = [
+    /(?:services?|solutions?|products?)[:\s]+([^.]+)/gi,
+    /(?:platform|tools?|api|integration)[s]?[:\s]+([^.]+)/gi
+  ];
+  
+  for (const pattern of servicePatterns) {
+    const matches = text.matchAll(pattern);
+    for (const match of matches) {
+      if (match[1] && match[1].trim().length > 5 && match[1].trim().length < 100) {
+        services.push(match[1].trim());
+      }
+    }
+  }
+  
+  return services.slice(0, 7); // Limit to 7 services
+}
+
+export async function generateTopicsFromContent(content: ScrapedContent): Promise<Array<{ name: string; description: string }>> {
+  const topics: Array<{ name: string; description: string }> = [];
+  
+  // Generate topics based on actual content features and services
+  if (content.features && content.features.length > 0) {
+    // Create topics from features
+    for (const feature of content.features.slice(0, 3)) {
+      topics.push({
+        name: feature,
+        description: `Analysis of ${feature.toLowerCase()} capabilities and how it compares to competitors`
+      });
+    }
+  }
+  
+  if (content.services && content.services.length > 0) {
+    // Create topics from services  
+    for (const service of content.services.slice(0, 3)) {
+      topics.push({
+        name: service,
+        description: `Evaluation of ${service.toLowerCase()} offerings and market alternatives`
+      });
+    }
+  }
+  
+  // Add general topics based on the brand description if we have few topics
+  if (topics.length < 5) {
+    const generalTopics = [
+      {
+        name: "Pricing & Value",
+        description: `Comparison of ${content.title || 'the brand'}'s pricing and value proposition`
+      },
+      {
+        name: "Customer Experience",
+        description: "Assessment of user experience, support, and customer satisfaction"
+      },
+      {
+        name: "Market Alternatives",
+        description: "Analysis of competitive alternatives and market positioning"
+      }
+    ];
+    
+    for (const topic of generalTopics) {
+      if (topics.length >= 7) break;
+      if (!topics.find(t => t.name === topic.name)) {
+        topics.push(topic);
+      }
+    }
+  }
+  
+  // Ensure we have at least some topics
+  if (topics.length === 0) {
+    topics.push({
+      name: "Product Overview",
+      description: `Comprehensive analysis of ${content.title || 'the brand'} and its offerings`
+    });
+  }
+  
+  return topics.slice(0, 7); // Limit to 7 topics
 }
 
 export async function fetchWebsiteText(url: string): Promise<string> {

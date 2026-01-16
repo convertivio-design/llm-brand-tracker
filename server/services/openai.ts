@@ -87,8 +87,7 @@ export async function analyzePromptResponse(prompt: string): Promise<PromptAnaly
             
             Don't limit yourself to just the most common sources - include niche, specialized, or emerging platforms and resources that might be relevant.
             
-            Format your response to naturally include these URLs. For example:
-            "For this issue, I'd recommend checking out the official documentation at https://docs.example.com/getting-started, this helpful tutorial at https://example.com/tutorial, and there's also a great discussion on Reddit at https://reddit.com/r/programming/comments/12345 that covers similar problems."
+            Format your response to naturally include these URLs with actual, real resource links relevant to the topic being discussed.
             
             IMPORTANT: Make sure all URLs are complete and valid (include https://). Include as many diverse sources as possible.`,
           },
@@ -401,7 +400,7 @@ export async function extractSourcesFromText(text: string): Promise<Array<{title
           - Tutorial or guide links
           - Any URLs that could be useful references
           
-          Return as JSON array: [{"title": "Source Title", "url": "https://example.com", "domain": "example.com", "snippet": "Description"}]`
+          Return as JSON array: [{"title": "Source Title", "url": "https://actual-url.com/path", "domain": "actual-url.com", "snippet": "Description"}]`
         }
       ],
       response_format: { type: "json_object" },
@@ -597,11 +596,7 @@ export async function analyzeBrandAndFindCompetitors(brandUrl: string): Promise<
     // Check if OpenAI API key is available
     if (!process.env.OPENAI_API_KEY && !process.env.OPENAI_API_KEY_ENV_VAR) {
       console.error(`[${new Date().toISOString()}] No OpenAI API key found`);
-      // Return some sample competitors for testing
-      return [
-        { name: "Sample Competitor 1", url: "https://competitor1.com", category: "Technology" },
-        { name: "Sample Competitor 2", url: "https://competitor2.com", category: "Technology" }
-      ];
+      throw new Error("OpenAI API key is required for brand analysis. Please configure your API key in the settings.");
     }
 
     // Fetch homepage text
